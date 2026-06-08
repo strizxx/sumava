@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sumava两日游</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        #map { height: 100%; width: 100%; }
+        .info-panel {
+            position: absolute; top: 10px; right: 10px; z-index: 1000;
+            background: rgba(255, 255, 255, 0.95); padding: 15px;
+            border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            max-width: 320px; font-size: 13px; line-height: 1.5;
+        }
+        .info-panel h2 { margin-top: 0; color: #2c3e50; font-size: 15px; border-bottom: 2px solid #27ae60; padding-bottom: 5px; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; color: white; font-weight: bold; margin: 2px 0; }
+        .badge-sat { background-color: #2980b9; }
+        .badge-walk { background-color: #27ae60; }
+        .badge-alt { background-color: #9b59b6; }
+        .badge-sun { background-color: #e67e22; }
+    </style>
+</head>
+<body>
+
+    <div class="info-panel">
+        <h2>🌲 舒马瓦深度公交两日游 (完整版)</h2>
+        <p><b>💡 互动提示：</b>手机端可用双指放大缩小。点击地图上的标记点或线条，可查看精确的车次、时间节点及主线/备选玩法指南。</p>
+        <p>
+           <span class="badge badge-sat">虚线 🔵</span> 周六火车去程 (R772 & Os7546)<br>
+           <span class="badge badge-walk">实线 🟢</span> <b>周六主线</b>：黑湖 + 白沟瀑布徒步 (13km)<br>
+           <span class="badge badge-alt">实线 🟣</span> <b>周六备选</b>：Pancíř 复古单人缆车线<br>
+           <span class="badge badge-sun">实线 🟠</span> <b>周日线路</b>：Špičák瞭望塔 & <b>R775回程线</b>
+        </p>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        // 初始化地图，默认聚焦在西捷克铁矿镇核心区域
+        var map = L.map('map').setView([49.1650, 13.2100], 12);
+
+        // 使用 OpenStreetMap 开源基础图层
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // --- 坐标数据定义 ---
+        var coords = {
+            prague: [50.0831, 14.4345],
+            klatovy: [49.3954, 13.2882],
+            klatovy_square: [49.3955, 13.2936],
+            spicak_station: [49.1678, 13.2241],
+            black_lake: [49.1788, 13.1819],
+            bila_strz: [49.1691, 13.1583], 
+            pancir_station: [49.1655, 13.2301],
+            pancir_peak: [49.1785, 13.2526],
+            spicak_peak: [49.1643, 13.2081],
+            ruda_center: [49.1396, 13.2351]
+        };
+
+        // --- 点标记 (Markers) 及其交互气泡 ---
+        var locations = [
+            { pos: coords.prague, title: "<b>布拉格中央车站 (Praha hl.n.)</b><br>▶ <b>周六 08:05 发车 [R772]</b><br>▶ <b>周日 20:15 抵达 [R775]</b>" },
+            { pos: coords.klatovy_square, title: "<b>Klatovy 市中心广场 & 黑塔</b><br><span class='badge badge-sat'>周六 10:04 - 12:05</span><br>利用换乘2小时游玩。强烈建议在广场吃饱或买足干粮，山里无补给。" },
+            { pos: coords.spicak_station, title: "<b>Špičák 火车站</b><br><span class='badge badge-sat'>周六 13:10 抵达</span><br>进山首站！主线徒步的绝对起点。" },
+            { pos: coords.black_lake, title: "<b>黑湖 (Černé jezero)</b><br><span class='badge badge-walk'>周六核心景点</span><br>捷克最大的高山冰川湖。从车站走黄色标记平缓林道 3.5 km 可达。" },
+            { pos: coords.bila_strz, title: "<b>白沟瀑布 (Bílá Strž)</b><br><span class='badge badge-walk'>周六主线终极目的地</span><br>舒马瓦最高瀑布（13米），隐藏在原始峡谷中。非常幽静！" },
+            { pos: coords.pancir_station, title: "<b>Pancíř 缆车下站</b><br><span class='badge badge-alt'>周六备选方案起点</span><br>距离 Špičák 车站步行10分钟，复古单人木椅缆车在此购票搭乘。" },
+            { pos: coords.pancir_peak, title: "<b>Pancíř 山顶观景台</b><br><span class='badge badge-alt'>周六备选方案终点</span><br>海拔1214米。有著名的<b>网红木门</b>打卡点和山顶景观餐厅。" },
+            { pos: coords.spicak_peak, title: "<b>Špičák 山顶瞭望塔</b><br><span class='badge badge-sun'>周日 09:30 - 12:30</span><br>周日上午乘高空缆车直达。360度俯瞰黑湖全景，随后可沿【魔鬼教育路径】漫步下山。" },
+            { pos: coords.ruda_center, title: "<b>铁矿镇中心站 (Železná Ruda centrum)</b><br>▶ <b>周六宿 ➔ 周日 16:50 返程</b><br>周六徒步的终点站。周日16:50在此搭乘 R775 <b>直达列车</b>回布拉格。" }
+        ];
+
+        locations.forEach(function(loc) {
+            L.marker(loc.pos).addTo(map).bindPopup(loc.title);
+        });
+
+        // --- 线条绘制 (Routes) ---
+
+        // 1. 周六去程大交通示意线（虚线）：布拉格 ➔ Klatovy ➔ Špičák
+        var pragueToRuda = L.polyline([coords.prague, coords.klatovy, coords.spicak_station], {color: '#2980b9', weight: 4, dashArray: '5, 10'}).addTo(map);
+        pragueToRuda.bindPopup("<b>🚆 周六去程大交通</b><br>R772 (08:05 布拉格发车) ➔ Klatovy 中转游 ➔ Os 7546 进入舒马瓦 (13:10 抵达)");
+
+        // 2. 周六主线徒步：Špičák ➔ 黑湖 ➔ 白沟瀑布 ➔ 铁矿镇中心
+        var mainHikingPath = [
+            coords.spicak_station,
+            [49.1740, 13.2000],
+            coords.black_lake, 
+            [49.1750, 13.1650],
+            coords.bila_strz,  
+            [49.1500, 13.1800],
+            coords.ruda_center  
+        ];
+        var mainHiking = L.polyline(mainHikingPath, {color: '#27ae60', weight: 5}).addTo(map);
+        mainHiking.bindPopup("<b>🟢 周六主线：水系深度大满贯</b><br>路程：约 13.5 公里<br>看点：黑湖 + 舒马瓦唯一的冰川谷瀑布<br>注意：需穿运动/徒步鞋，中途多原始路况。");
+
+        // 3. 周六备选：Pancíř 缆车线
+        var pancirCable = L.polyline([coords.pancir_station, coords.pancir_peak], {color: '#9b59b6', weight: 4}).addTo(map);
+        pancirCable.bindPopup("<b>🟣 周六备选：复古单人缆车攀登</b><br>看点：不费力登顶，打卡网红木门，远眺大阿尔伯山。");
+
+        // 4. 周日山顶游玩路径：铁矿镇 ➔ Špičák 山顶
+        var sunPath = L.polyline([coords.ruda_center, coords.spicak_station, coords.spicak_peak], {color: '#e67e22', weight: 4}).addTo(map);
+        sunPath.bindPopup("<b>项目：周日上午山顶深度游</b><br>上午：坐缆车登顶 Špičák 瞭望塔，沿魔鬼路径漫步下山。<br>下午：回到镇中心享受蓝莓蛋糕，准备返程。");
+
+        // 5. 新增：周日直达回程路线（橙色实线，铁矿镇 ➔ Klatovy ➔ 布拉格中央车站）
+        var returnTrain = L.polyline([coords.ruda_center, coords.klatovy, coords.prague], {color: '#e67e22', weight: 4, opacity: 0.8}).addTo(map);
+        returnTrain.bindPopup("<b>🚆 周日傍晚：直达返程火车（R775）</b><br><b>始发站：</b>Železná Ruda centrum (16:50)<br><b>终点站：</b>布拉格中央车站 (20:15)<br>💡 特点：中途无换乘，走累了可以直接在车上睡回布拉格。");
+
+    </script>
+</body>
+</html>
